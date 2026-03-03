@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = "postgresql://neondb_owner:npg_Sipr41CgGqmt@ep-blue-hat-aig25b5r-pooler.c-4.us-east-1.aws.neon.tech/neondb?sslmode=require"
+}
+
+model User {
+  id                  String               @id @default(uuid())
+  clerkId             String               @unique
+  role                Role                 @default(CLIENT)
+  name                String
+  email               String               @unique
+  phone               String?
+  avatarUrl           String?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  professionalProfile ProfessionalProfile?
+  clientBookings      Booking[]            @relation("ClientBookings")
+  clientReviews       Review[]             @relation("ClientReviews")
+}
+
+enum Role {
+  CLIENT
+  PROFESSIONAL
+}
+
+model ProfessionalProfile {
+  id                 String              @id @default(uuid())
+  userId             String              @unique
+  user               User                @relation(fields: [userId], references: [id])
+  bio                String?
+  experienceYears    Int                 @default(0)
+  isVerified         Boolean             @default(false)
+  availabilityStatus Boolean             @default(true) // true = online, false = offline
+  averageRating      Float               @default(0)
+  skills             ProfessionalSkill[]
+  workGallery        WorkGallery[]
+  documents          Document[]
+  bookings           Booking[]           @relation("ProfessionalBookings")
+  reviews            Review[]            @relation("ProfessionalReviews")
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+}
+
+model Skill {
+  id                 String              @id @default(uuid())
+  name               String              @unique
+  professionalSkills ProfessionalSkill[]
+}
+
+model ProfessionalSkill {
+  id             String              @id @default(uuid())
+  professionalId String
+  skillId        String
+  pricePerHour   Float               @default(0)
+  professional   ProfessionalProfile @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  skill          Skill               @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  createdAt      DateTime            @default(now())
+
+  @@unique([professionalId, skillId])
+}
+
+model WorkGallery {
+  id             String              @id @default(uuid())
+  professionalId String
+  imageUrl       String              
+  professional   ProfessionalProfile @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  createdAt      DateTime            @default(now())
+}
+
+model Document {
+  id             String              @id @default(uuid())
+  professionalId String
+  documentType   String
+  documentUrl    String
+  status         DocumentStatus      @default(PENDING)
+  professional   ProfessionalProfile @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  createdAt      DateTime            @default(now())
+}
+
+enum DocumentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Booking {
+  id             String              @id @default(uuid())
+  clientId       String
+  professionalId String
+  skillId        String?
+  status         BookingStatus       @default(REQUESTED)
+  address        String
+  scheduledAt    DateTime
+  price          Float
+  client         User                @relation("ClientBookings", fields: [clientId], references: [id])
+  professional   ProfessionalProfile @relation("ProfessionalBookings", fields: [professionalId], references: [id])
+  reviews        Review[]
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+}
+
+enum BookingStatus {
+  REQUESTED
+  ACCEPTED
+  ONGOING
+  COMPLETED
+  CANCELLED
+}
+
+model Review {
+  id             String              @id @default(uuid())
+  bookingId      String
+  clientId       String
+  professionalId String
+  rating         Int
+  comment        String?
+  createdAt      DateTime            @default(now())
+  booking        Booking             @relation(fields: [bookingId], references: [id])
+  client         User                @relation("ClientReviews", fields: [clientId], references: [id])
+  professional   ProfessionalProfile @relation("ProfessionalReviews", fields: [professionalId], references: [id])
+}
